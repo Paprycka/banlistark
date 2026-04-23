@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>l'arche éternelle — Banlist Admin</title>
+  <style>
+    body { font-family: sans-serif; background: #242933; color: #eee; }
+    .box { max-width:420px; margin:60px auto; background: #323949; padding:30px; border-radius:10px; box-shadow: 0 0 30px #051f34; }
+    input, button { margin:4px 2px; padding:7px; border-radius:5px; border: none; }
+    table { width:100%; margin-top:12px; border-collapse: collapse; }
+    th,td { padding:7px 10px; }
+    tr { background:#23273a; }
+    tr:nth-child(even){background:#373b4b;}
+    th { background:#3aa4de; }
+    .danger { color: #f55; margin:5px 0 0 0;}
+    .success { color: #7dbf7d; margin:5px 0 0 0;}
+    button { background:#4171d1; color:white; cursor:pointer;}
+    button:hover{background:#2654a5;}
+    .logout{float:right;margin-top:-18px;}
+  </style>
+</head>
+<body>
+<div class="box" id="loginPanel">
+  <h2>Connexion Admin</h2>
+  <input id="adminName" placeholder="Nom admin">
+  <input id="adminPass" placeholder="Mot de passe" type="password">
+  <button onclick="login()">Connexion</button>
+  <div id="loginMsg" class="danger"></div>
+</div>
+<div class="box" id="banlistPanel" style="display:none">
+  <h2>
+    Banlist <span style="color:#5adcf5;">l'arche éternelle</span>
+  </h2>
+  <span>Connecté en tant que <span id="who"></span></span>
+  <button class="logout" onclick="logout()">Déconnexion</button>
+  <hr>
+  <table id="banTable">
+    <thead>
+      <tr><th>ID Joueur</th><th>Raison</th><th>Date</th><th>Action</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <hr>
+  <div>
+    <h4>Ajouter un ban</h4>
+    <input id="banId" placeholder="ID joueur" style="width:120px">
+    <input id="banRaison" placeholder="Raison" style="width:90px">
+    <input id="banDate" type="date" style="width:120px">
+    <button onclick="addBan()">Ajouter</button>
+    <div id="banMsg" class="danger"></div>
+  </div>
+</div>
+<script>
+///// CONFIGURATION ADMINS //////
+
+const admins = [
+  { name: "papprykka", pass: "3kwp9p" },
+  { name: "alpha",     pass: "g12njs" },
+  { name: "lucifer",   pass: "r0qvfp" },
+  { name: "rempart",   pass: "7xbzr9" },
+  { name: "nazuna",    pass: "c2pl3x" },
+  { name: "itachi",    pass: "jq8s0m" }
+];
+// Tu peux changer/ajouter des admins ici (pass = 6 caractères, mais modifiable)
+
+///// STOCKAGE DANS LE NAVIGATEUR (LocalStorage) //////
+
+function getBanlist() {
+  return JSON.parse(localStorage.getItem("banlist-v1")||"[]");
+}
+function saveBanlist(arr) {
+  localStorage.setItem("banlist-v1", JSON.stringify(arr));
+}
+
+///// UI ET LOGIQUE //////
+
+let ADMIN=null;
+
+function login() {
+  let n=document.getElementById("adminName").value.trim(),
+      p=document.getElementById("adminPass").value;
+  let ok = admins.find(ad => ad.name===n && ad.pass===p);
+  if(ok) {
+    ADMIN=n; 
+    document.getElementById("who").textContent = ADMIN;
+    document.getElementById("loginPanel").style.display="none";
+    document.getElementById("banlistPanel").style.display="";
+    document.getElementById("loginMsg").textContent = "";
+    loadBanlistUI();
+  } else {
+    document.getElementById("loginMsg").textContent = "Nom ou mot de passe incorrect !";
+  }
+}
+
+function logout() {
+  ADMIN=null;
+  document.getElementById("loginPanel").style.display="";
+  document.getElementById("banlistPanel").style.display="none";
+  document.getElementById("adminPass").value="";
+}
+
+function loadBanlistUI() {
+  let arr = getBanlist();
+  let tb = document.querySelector("#banTable tbody"); tb.innerHTML = "";
+  arr.forEach((ban,i)=>{
+    let tr=document.createElement("tr");
+    tr.innerHTML = "<td>"+ban.id+"</td><td>"+ban.raison+"</td><td>"+ban.date+"</td>"+
+    `<td><button onclick="removeBan(${i})">Retirer</button></td>`;
+    tb.appendChild(tr);
+  });
+}
+
+function addBan() {
+  let id = document.getElementById("banId").value.trim();
+  let raison = document.getElementById("banRaison").value.trim();
+  let date = document.getElementById("banDate").value;
+  let msg = document.getElementById("banMsg");
+  msg.textContent = "";
+  if(!id || !raison) {msg.textContent="Champs ID et raison !"; return;}
+  let arr = getBanlist();
+  if(arr.find(b=>b.id===id)) {msg.textContent="Déjà banni !";return;}
+  arr.push({id, raison, date:date||new Date().toISOString().slice(0,10)});
+  saveBanlist(arr); loadBanlistUI();
+  document.getElementById("banId").value = ""; document.getElementById("banRaison").value="";
+  msg.textContent = "Ajouté !"; setTimeout(()=>msg.textContent="",1000);
+}
+
+function removeBan(i) {
+  let arr = getBanlist();
+  arr.splice(i,1); saveBanlist(arr); loadBanlistUI();
+}
+
+// Pour test : décommenter la ligne suivante pour remettre à zéro au F5
+// localStorage.removeItem("banlist-v1");
+</script>
+</body>
+</html>
